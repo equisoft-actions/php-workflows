@@ -42,8 +42,13 @@ on:
         description: 'Path to pass as --bootstrap argument to the openapi generator'
         required: false
         type: string
+      openapi-config:
+        description: 'JSON array of key=value settings to pass as --config options to the openapi generator'
+        default: '[]'
+        required: false
+        type: string
       openapi-paths:
-        description: 'Paths to include when invoking openapi generator'
+        description: 'JSON array of paths to include when invoking openapi generator'
         required: false
         type: string
       php-extensions:
@@ -983,19 +988,40 @@ jobs:
 
       - name: Generate openapi.yaml
         id: generate
+        env:
+          OPENAPI_BOOTSTRAP: ${{ inputs.openapi-bootstrap }}
+          OPENAPI_CONFIG: ${{ inputs.openapi-config }}
+          OPENAPI_PATHS: ${{ inputs.openapi-paths }}
         run: |
           mkdir -p openapi/build
-          arguments='${{ join(fromJSON(inputs.openapi-paths), ' ') }}'
 
-          if [[ -n "${{ inputs.openapi-bootstrap }}" ]];
-          then
-            arguments="--bootstrap "${{ inputs.openapi-bootstrap }}" $arguments"
+          arguments=()
+          append_json_array() {
+            local input_name="$1" json="$2" option="$3" value
+            local -a values
+            if ! jq -e -s 'length == 1 and (.[0] | type == "array" and all(.[]; type == "string" and (contains("\u0000") | not)))' <<< "$json" > /dev/null; then
+              echo "::error::$input_name must be a JSON array of strings without NUL characters"
+              return 1
+            fi
+            mapfile -d '' -t values < <(jq -j '.[] | ., "\u0000"' <<< "$json")
+            for value in "${values[@]}"; do
+              if [[ -n "$option" ]]; then
+                arguments+=("$option")
+              fi
+              arguments+=("$value")
+            done
+          }
+
+          append_json_array openapi-config "$OPENAPI_CONFIG" --config
+          if [[ -n "$OPENAPI_BOOTSTRAP" ]]; then
+            arguments+=(--bootstrap "$OPENAPI_BOOTSTRAP")
           fi
+          append_json_array openapi-paths "$OPENAPI_PATHS" ""
 
           ./vendor/bin/openapi \
             -o openapi/build/openapi.yaml \
             --format yaml \
-            $arguments
+            "${arguments[@]}"
 
       - name: Store openapi.yaml
         uses: actions/upload-artifact@v6
