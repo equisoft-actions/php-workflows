@@ -824,6 +824,13 @@ jobs:
         include: ${{ fromJSON(needs.prepare_docker_runners.outputs.matrix-include) }}
     name: Build ${{ matrix.image }}/${{ matrix.platform }} image
     runs-on: ${{ fromJSON(format(needs.prepare_docker_runners.outputs.runner-config, matrix.arch)) }}
+    permissions:
+      actions: read
+      attestations: write
+      contents: write
+      id-token: write
+      security-events: write
+      pull-requests: write
     needs:
       - setup
       - prepare_docker_runners
@@ -883,6 +890,7 @@ jobs:
         uses: equisoft-actions/docker-build-and-push@v3
         with:
           annotations: ${{ steps.metadata.outputs.annotations }}
+          attestation: "true"
           aws-region: ${{ secrets.ECR_AWS_REGION }}
           build-args: |
             APPLICATION_VERSION=${{ needs.setup.outputs.version }}
@@ -902,6 +910,13 @@ jobs:
   create-manifest:
     name: Create manifest for ${{ matrix.image }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      attestations: write
+      contents: write
+      id-token: write
+      security-events: write
+      pull-requests: write
     strategy:
       matrix: ${{ fromJSON(needs.setup.outputs.images-matrix) }}
     needs:
@@ -933,6 +948,7 @@ jobs:
         id: create
         uses: equisoft-actions/create-manifest@v1
         with:
+          attestation: "true"
           registry: ${{ inputs.registry }}
           name: ${{ matrix.image }}
           tags: ${{ steps.metadata.outputs.tags }}
