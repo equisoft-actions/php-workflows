@@ -1041,7 +1041,7 @@ jobs:
           echo "normalized-openapi-file=${NORMALIZED_OPENAPI_FILE}" >> $GITHUB_OUTPUT
 
       - name: Upload openapi.yaml to release assets
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         if: github.ref_type == 'tag' && needs.setup.outputs.is-release == 'true'
         with:
           files: |
